@@ -5,6 +5,7 @@ import { ThemeProvider, useTheme } from 'next-themes'
 import { Toaster } from 'sonner'
 import './index.css'
 import { Background } from './components/layout/Background'
+import { SnowCover } from './components/layout/SnowCover'
 import { Snowfall } from './components/layout/Snowfall'
 import App from './App'
 
@@ -30,6 +31,7 @@ createRoot(document.getElementById('root')!).render(
         <Background />
         <App />
         <Snowfall />
+        <SnowCover />
         <ThemedToaster />
       </ThemeProvider>
     </QueryClientProvider>

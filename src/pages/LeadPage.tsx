@@ -88,7 +88,7 @@ function Lead({ lead }: { lead: LeadDetail }) {
           <StageBar lead={lead} />
         </header>
 
-        <div className="grid grid-cols-2 border-b lg:hidden">
+        <div className="no-snow grid grid-cols-2 border-b lg:hidden">
           {(['details', 'feed'] as const).map((item) => (
             <button
               key={item}

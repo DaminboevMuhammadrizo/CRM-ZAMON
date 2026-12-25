@@ -22,7 +22,8 @@ export const LeadCard = React.memo(function LeadCard({ lead }: { lead: LeadCardD
   return (
     <article
       {...draggableCard(lead.id)}
-      className="cursor-grab [contain-intrinsic-size:auto_92px] [content-visibility:auto] active:cursor-grabbing"
+      // The padding fills the gap above, where snow on the card needs room: nothing is drawn outside of the article.
+      className="-mt-2 cursor-grab pt-2 [contain-intrinsic-size:auto_92px] [content-visibility:auto] active:cursor-grabbing"
     >
       <SnowCap days={getNeglect(lead.id, lastTouch === null ? null : -lastTouch)} seed={lead.id} />
       {/* Green means someone has already written a note about this lead. */}

@@ -12,7 +12,7 @@ interface SegmentedProps<T extends string> {
 /** A row of choices where exactly one is active. */
 export function Segmented<T extends string>({ label, options, value, onChange, className }: SegmentedProps<T>) {
   return (
-    <div role="group" aria-label={label} className={cn('flex max-w-full overflow-x-auto rounded-lg border bg-card p-1', className)}>
+    <div role="group" aria-label={label} className={cn('no-snow flex max-w-full overflow-x-auto rounded-lg border bg-card p-1', className)}>
       {options.map((option) => (
         <button
           key={option.value}

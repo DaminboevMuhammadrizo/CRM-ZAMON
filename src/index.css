@@ -166,17 +166,68 @@
 }
 .snowfall > i {
   position: absolute;
-  top: -10px;
-  border-radius: 50%;
-  background: hsl(210 60% 76%);
+  top: -24px;
+  color: hsl(210 58% 66%);
   animation: snowfall linear infinite;
 }
+.snowfall svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 .dark .snowfall > i {
-  background: hsl(210 45% 90%);
+  color: hsl(210 50% 92%);
 }
 @keyframes snowfall {
-  50% { transform: translate3d(var(--sway), 52vh, 0); }
-  to { transform: translate3d(0, 104vh, 0); }
+  25% { transform: translate3d(var(--sway), 27vh, 0) rotate(calc(var(--spin) * 0.25)); }
+  50% { transform: translate3d(0, 54vh, 0) rotate(calc(var(--spin) * 0.5)); }
+  75% { transform: translate3d(calc(var(--sway) * -1), 81vh, 0) rotate(calc(var(--spin) * 0.75)); }
+  to { transform: translate3d(0, calc(100vh + 48px), 0) rotate(var(--spin)); }
+}
+
+/* Snow lying on cards and lines; lib/snowCover.ts sets how deep. A still picture, so it costs nothing while working. */
+:root {
+  --snow-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='20' viewBox='0 0 260 20' preserveAspectRatio='none'%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop offset='.35' stop-color='%23ffffff'/%3E%3Cstop offset='1' stop-color='%23cfe0f1'/%3E%3C/linearGradient%3E%3Cpath fill='url(%23g)' stroke='%23b4cae2' stroke-width='.8' vector-effect='non-scaling-stroke' d='M-6 14V9C2 8 4 7 10 6 18 2 30 1 40 5 46 7 50 6 56 4 68 0 86 0 96 5 102 8 108 8 114 7 124 4 134 4 142 6 150 2 166 0 178 3 186 5 190 8 198 8 206 8 210 4 220 3 232 2 240 6 246 8 250 9 256 9 266 8V14C256 15 250 14 240 14 232 14 230 18 222 18 214 18 212 14 200 14 180 15 160 14 140 14 132 14 130 16 124 16 118 16 116 14 104 14 92 14 90 19 80 19 70 19 68 14 56 14 40 15 20 14 -6 14Z'/%3E%3C/svg%3E");
+}
+.dark {
+  --snow-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='20' viewBox='0 0 260 20' preserveAspectRatio='none'%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop offset='.35' stop-color='%23f1f6fb'/%3E%3Cstop offset='1' stop-color='%23a9bdd4'/%3E%3C/linearGradient%3E%3Cpath fill='url(%23g)' stroke='%238fa6c0' stroke-width='.8' vector-effect='non-scaling-stroke' d='M-6 14V9C2 8 4 7 10 6 18 2 30 1 40 5 46 7 50 6 56 4 68 0 86 0 96 5 102 8 108 8 114 7 124 4 134 4 142 6 150 2 166 0 178 3 186 5 190 8 198 8 206 8 210 4 220 3 232 2 240 6 246 8 250 9 256 9 266 8V14C256 15 250 14 240 14 232 14 230 18 222 18 214 18 212 14 200 14 180 15 160 14 140 14 132 14 130 16 124 16 118 16 116 14 104 14 92 14 90 19 80 19 70 19 68 14 56 14 40 15 20 14 -6 14Z'/%3E%3C/svg%3E");
+}
+[data-snowy] :is(.border.bg-card:not(button, a), [role='dialog'].bg-popover, .border-t, .border-b):not(.no-snow)::before {
+  content: '';
+  position: absolute;
+  right: 3px;
+  left: 3px;
+  height: var(--snow);
+  border-radius: 6px / 60%;
+  background: var(--snow-tile) var(--snow-shift, 0) 0 / 260px 100% repeat-x;
+  pointer-events: none;
+}
+[data-snowy] :is(.border.bg-card, [role='dialog'].bg-popover)::before {
+  top: calc(var(--snow) * -0.65);
+}
+[data-snowy] .border-t::before {
+  bottom: 100%;
+}
+/* Lower on lines, which have text right above them. */
+[data-snowy] .border-b::before {
+  bottom: -1px;
+  height: calc(var(--snow) * 0.45);
+}
+/* A neglected card already has a deeper heap. */
+[data-snowy] [data-snow] + .bg-card::before {
+  display: none;
+}
+/* Neighbours do not look the same. */
+:is(article, tr, li):nth-child(3n + 1) {
+  --snow-shift: -90px;
+}
+:is(article, tr, li):nth-child(3n + 2) {
+  --snow-shift: -175px;
 }
 
 /* Snow lying on neglected cards */
@@ -185,7 +236,7 @@
   animation: settle 2.8s cubic-bezier(0.2, 0.6, 0.3, 1) both;
 }
 .snowdrift > :first-child {
-  fill: hsl(211 48% 76%);
+  fill: hsl(211 48% 83%);
 }
 .snowdrift > :last-child {
   fill: hsl(205 70% 99%);
@@ -232,6 +283,13 @@
 @layer base {
   * {
     border-color: hsl(var(--border));
+  }
+
+  /* Holds the snow drawn on them. */
+  .border.bg-card,
+  .border-t,
+  .border-b {
+    position: relative;
   }
 
   body {

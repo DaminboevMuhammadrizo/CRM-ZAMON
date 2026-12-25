@@ -671,7 +671,7 @@ export const en: Messages = {
     reset: 'Back to the original look',
     snowfall: 'Snowfall',
     snowfallHint: 'Snow falls slowly over the screen',
-    snowdrifts: 'Snow on cards',
-    snowdriftsHint: 'Leads left alone and overdue tasks get covered in snow',
+    snowdrifts: 'Snow on cards and lines',
+    snowdriftsHint: 'Grows while you are away and melts as you work. Deeper on neglected leads and overdue tasks',
   },
 }

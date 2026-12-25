@@ -23,7 +23,7 @@ export function SettingsPage() {
 
   return (
     <Page title={t.settings.title}>
-      <nav className="flex gap-6 overflow-x-auto border-b" aria-label={t.settings.sections}>
+      <nav className="no-snow flex gap-6 overflow-x-auto border-b" aria-label={t.settings.sections}>
         {visible.map((section) => (
           <NavLink
             key={section.to}

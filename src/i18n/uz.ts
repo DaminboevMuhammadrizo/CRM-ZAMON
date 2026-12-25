@@ -670,8 +670,8 @@ export const uz = {
     reset: "Boshlang'ich holatga qaytarish",
     snowfall: "Qor yog'ishi",
     snowfallHint: "Ekranda sekin qor yog'ib turadi",
-    snowdrifts: "Kartalarda qor to'planishi",
-    snowdriftsHint: 'Uzoq ochilmagan lead va kechikkan vazifani qor bosadi',
+    snowdrifts: "Karta va chiziqlarda qor to'planishi",
+    snowdriftsHint: "Ilovaga kirilmasa qor ko'payadi, ishlagan sari eriydi. Uzoq ochilmagan lead va kechikkan vazifada qalinroq",
   },
 }
 
