@@ -1,4 +1,5 @@
 /** Uzbek is the source: the other languages must have exactly the same keys. */
+
 export const uz = {
   currency: "so'm",
   million: 'mln',
