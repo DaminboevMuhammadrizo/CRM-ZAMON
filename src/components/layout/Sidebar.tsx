@@ -1,137 +1,102 @@
-'use client'
-
-import * as React from 'react'
-import { Link } from 'react-router-dom'
-import { useLocation, NavLink } from 'react-router-dom'
-import { cn } from '@/lib/utils'
 import {
-  LayoutDashboard,
-  Users,
   Building2,
-  FileText,
-  Calendar,
-  MessageSquare,
+  ChartColumn,
+  ChevronsLeft,
+  ChevronsRight,
+  House,
+  ListChecks,
   Settings,
-  BarChart3,
-  CreditCard,
-  Bell,
-  LogOut,
-  Menu,
-  X,
-  ChevronLeft,
-  ChevronRight,
+  SquareKanban,
+  Store,
 } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { Separator } from '@/components/ui/separator'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { NavLink } from 'react-router-dom'
+import { UserAvatar } from '@/components/common/UserAvatar'
+import { t } from '@/i18n'
+import { cn } from '@/lib/utils'
+import { useAuthStore } from '@/store/authStore'
+import { useLayoutStore } from '@/store/layoutStore'
 
 const navigation = [
-  { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
-  { name: 'Leads', href: '/leads', icon: Users },
-  { name: 'Projects', href: '/projects', icon: Building2 },
-  { name: 'Contracts', href: '/contracts', icon: FileText },
-  { name: 'Calendar', href: '/calendar', icon: Calendar },
-  { name: 'Chat', href: '/chat', icon: MessageSquare },
-  { name: 'Analytics', href: '/analytics', icon: BarChart3 },
-  { name: 'Payments', href: '/payments', icon: CreditCard },
-  { name: 'Notifications', href: '/notifications', icon: Bell },
-  { name: 'Settings', href: '/settings', icon: Settings },
+  { name: t.nav.dashboard, href: '/dashboard', icon: House },
+  { name: t.nav.leads, href: '/leads', icon: SquareKanban },
+  { name: t.nav.tasks, href: '/tasks', icon: ListChecks },
+  { name: t.nav.analytics, href: '/analytics', icon: ChartColumn },
+  { name: t.nav.market, href: '/market', icon: Store },
+  { name: t.nav.settings, href: '/settings', icon: Settings },
 ]
 
+const itemClass = (expanded: boolean) =>
+  cn(
+    'flex w-full rounded-xl font-medium transition-colors hover:bg-sidebar-accent hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+    expanded
+      ? 'h-12 items-center gap-3.5 px-3.5 text-base'
+      : 'h-[4.25rem] flex-col items-center justify-center gap-1.5 text-[0.8125rem] leading-none'
+  )
+const smallItemClass = (expanded: boolean) => cn(itemClass(expanded), !expanded && 'h-14 text-xs')
+
 interface SidebarProps {
-  isOpen: boolean
-  onClose: () => void
-  collapsed?: boolean
-  onToggleCollapse?: () => void
+  expanded: boolean
+  /** Set in the mobile drawer, which closes on navigation and cannot be collapsed. */
+  onNavigate?: () => void
 }
 
-export function Sidebar({ isOpen, onClose, collapsed = false, onToggleCollapse }: SidebarProps) {
-  const location = useLocation()
+export function Sidebar({ expanded, onNavigate }: SidebarProps) {
+  const toggleSidebar = useLayoutStore((state) => state.toggleSidebar)
+  const ToggleIcon = expanded ? ChevronsLeft : ChevronsRight
 
   return (
-    <TooltipProvider>
-      <aside
-        className={cn(
-          'fixed left-0 top-0 z-40 h-screen border-r glass-sidebar transition-all duration-300 flex flex-col',
-          collapsed ? 'w-16' : 'w-64',
-          isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+    <div className="flex h-full flex-col overflow-y-auto bg-sidebar px-2 text-sidebar-foreground">
+      <div className={cn('flex h-16 shrink-0 items-center gap-3 text-lg font-semibold text-white', expanded ? 'px-3' : 'justify-center')}>
+        <Building2 className="h-8 w-8 shrink-0" aria-hidden="true" />
+        <span className={cn(!expanded && 'sr-only')}>ProHome</span>
+      </div>
+
+      <nav className="space-y-1 py-2" aria-label={t.nav.main}>
+        {navigation.map((item) => (
+          <NavLink
+            key={item.href}
+            to={item.href}
+            onClick={onNavigate}
+            className={({ isActive }) => cn(itemClass(expanded), isActive && 'bg-sidebar-accent text-white')}
+          >
+            <item.icon className="h-6 w-6 shrink-0" aria-hidden="true" />
+            {item.name}
+          </NavLink>
+        ))}
+      </nav>
+
+      <div className="mt-auto space-y-1 border-t border-white/10 py-2">
+        {!onNavigate && (
+          <button type="button" className={smallItemClass(expanded)} onClick={toggleSidebar} aria-expanded={expanded}>
+            <ToggleIcon className="h-5 w-5 shrink-0" aria-hidden="true" />
+            {expanded ? t.nav.collapse : t.nav.expand}
+          </button>
         )}
-        aria-label="Sidebar"
-      >
-        <div className="flex h-16 items-center justify-between border-b px-4">
-          {!collapsed && (
-            <Link to="/dashboard" className="flex items-center gap-2 font-bold text-xl text-primary">
-              <Building2 className="h-6 w-6" />
-              <span className="gradient-text">ProHome</span>
-            </Link>
-          )}
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className={cn('h-8 w-8 glass-button', collapsed && 'mx-auto')}
-                  onClick={onToggleCollapse}
-                  aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-                >
-                  {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent side="right">{collapsed ? 'Expand' : 'Collapse'}</TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
-        </div>
-
-        <nav className="flex-1 overflow-y-auto p-4 space-y-1" aria-label="Main navigation">
-          {navigation.map((item) => {
-            const isActive = location.pathname === item.href || location.pathname.startsWith(item.href + '/')
-            return (
-              <Tooltip key={item.name} disableHoverableContent={collapsed}>
-                <TooltipTrigger asChild>
-                  <NavLink
-                    to={item.href}
-                    onClick={onClose}
-                    className={cn(
-                      'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200',
-                      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
-                      isActive
-                        ? 'bg-primary/10 text-primary shadow-lg shadow-primary/20'
-                        : 'text-muted-foreground hover:bg-accent/50 hover:text-accent-foreground',
-                      collapsed && 'justify-center px-2'
-                    )}
-                    aria-current={isActive ? 'page' : undefined}
-                    title={collapsed ? item.name : undefined}
-                  >
-                    <item.icon className="h-5 w-5 flex-shrink-0" aria-hidden="true" />
-                    {!collapsed && <span>{item.name}</span>}
-                  </NavLink>
-                </TooltipTrigger>
-                <TooltipContent side="right">{item.name}</TooltipContent>
-              </Tooltip>
-            )
-          })}
-        </nav>
-
-        <div className="border-t p-4">
-          {!collapsed && (
-            <div className="space-y-2">
-              <Link to="/profile" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-all duration-200 hover:bg-accent/50">
-                <User className="h-5 w-5 text-muted-foreground" />
-                <span>Profile</span>
-              </Link>
-              <Button variant="ghost" className="w-full justify-start gap-3 text-red-600 hover:text-red-600 hover:bg-red-50" onClick={onClose}>
-                <LogOut className="h-5 w-5" />
-                <span>Sign out</span>
-              </Button>
-            </div>
-          )}
-        </div>
-      </aside>
-    </TooltipProvider>
+        <ProfileLink expanded={expanded} onClick={onNavigate} />
+      </div>
+    </div>
   )
 }
 
-import { User } from 'lucide-react'
+function ProfileLink({ expanded, onClick }: { expanded: boolean; onClick?: () => void }) {
+  const user = useAuthStore((state) => state.user)
+  if (!user) return null
+
+  return (
+    <NavLink
+      to="/profile"
+      onClick={onClick}
+      className={({ isActive }) => cn(itemClass(expanded), expanded && 'h-14', isActive && 'bg-sidebar-accent text-white')}
+    >
+      <UserAvatar user={user} className="h-9 w-9" />
+      {expanded ? (
+        <span className="min-w-0 text-left">
+          <span className="block truncate text-sm">{user.fullName || user.email}</span>
+          <span className="block truncate text-xs font-normal opacity-80">{t.roles[user.role]}</span>
+        </span>
+      ) : (
+        t.nav.profile
+      )}
+    </NavLink>
+  )
+}

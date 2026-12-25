@@ -1,50 +1,40 @@
-'use client'
-
 import * as React from 'react'
+import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { Outlet } from 'react-router-dom'
-import { Sidebar } from './Sidebar'
-import { Header } from './Header'
+import { Loader } from '@/components/common/Loader'
+import { t } from '@/i18n'
 import { cn } from '@/lib/utils'
-import { useState } from 'react'
+import { useLayoutStore } from '@/store/layoutStore'
+import { Sidebar } from './Sidebar'
 
 export function MainLayout() {
-  const [sidebarOpen, setSidebarOpen] = useState(false)
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+  const { sidebarExpanded, menuOpen, setMenuOpen } = useLayoutStore()
 
   return (
-    <div className="min-h-screen relative overflow-hidden page-bg">
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="orb orb-1" />
-        <div className="orb orb-2" />
-        <div className="orb orb-3" />
-      </div>
+    <div className="flex h-dvh">
+      <aside className={cn('hidden shrink-0 lg:block dark:border-r', sidebarExpanded ? 'w-64' : 'w-26')}>
+        <Sidebar expanded={sidebarExpanded} />
+      </aside>
 
-      <Sidebar
-        isOpen={sidebarOpen}
-        onClose={() => setSidebarOpen(false)}
-        collapsed={sidebarCollapsed}
-        onToggleCollapse={() => setSidebarCollapsed(!sidebarCollapsed)}
-      />
+      <DialogPrimitive.Root open={menuOpen} onOpenChange={setMenuOpen}>
+        <DialogPrimitive.Portal>
+          <DialogPrimitive.Overlay className="fixed inset-0 z-40 animate-fade bg-black/50 lg:hidden" />
+          <DialogPrimitive.Content
+            aria-describedby={undefined}
+            className="fixed inset-y-0 left-0 z-50 w-72 animate-fade bg-background outline-none lg:hidden"
+          >
+            <DialogPrimitive.Title className="sr-only">{t.nav.menu}</DialogPrimitive.Title>
+            <Sidebar expanded onNavigate={() => setMenuOpen(false)} />
+          </DialogPrimitive.Content>
+        </DialogPrimitive.Portal>
+      </DialogPrimitive.Root>
 
-      <div
-        className={cn(
-          'transition-all duration-300 relative z-10 lg:pl-64',
-          sidebarCollapsed ? 'lg:pl-16' : ''
-        )}
-      >
-        <Header onMenuClick={() => setSidebarOpen(true)} />
-        <main className="relative z-10 p-4 lg:p-6">
+      <main className="min-w-0 flex-1">
+        {/* Pages load on demand; the shell stays in place meanwhile. */}
+        <React.Suspense fallback={<Loader className="h-full" />}>
           <Outlet />
-        </main>
-      </div>
-
-      {sidebarOpen && (
-        <div
-          className="fixed inset-0 z-30 bg-black/40 backdrop-blur-sm lg:hidden"
-          onClick={() => setSidebarOpen(false)}
-          aria-hidden="true"
-        />
-      )}
+        </React.Suspense>
+      </main>
     </div>
   )
 }

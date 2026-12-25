@@ -1,85 +1,56 @@
-import axios, { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from 'axios'
+import axios from 'axios'
+import { t } from '@/i18n'
+import { useAuthStore } from '@/store/authStore'
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000/api'
+// In development requests go through the Vite proxy (see vite.config.ts).
+const API_BASE_URL =
+  import.meta.env.VITE_API_URL || (import.meta.env.DEV ? '/api/v1' : 'https://backend.prohome.uz/api/v1')
 
-class ApiService {
-  private client: AxiosInstance
+const client = axios.create({ baseURL: API_BASE_URL, timeout: 30000 })
 
-  constructor() {
-    this.client = axios.create({
-      baseURL: API_BASE_URL,
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      timeout: 30000,
-    })
+client.interceptors.request.use((config) => {
+  const token = useAuthStore.getState().accessToken
+  if (token) config.headers.Authorization = `Bearer ${token}`
+  return config
+})
 
-    this.client.interceptors.request.use(
-      (config: InternalAxiosRequestConfig) => {
-        const token = localStorage.getItem('access_token')
-        if (token && config.headers) {
-          config.headers.Authorization = `Bearer ${token}`
-        }
-        return config
-      },
-      (error) => Promise.reject(error)
-    )
-
-    this.client.interceptors.response.use(
-      (response) => response,
-      async (error: AxiosError) => {
-        const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean }
-
-        if (error.response?.status === 401 && !originalRequest._retry) {
-          originalRequest._retry = true
-
-          try {
-            const refreshToken = localStorage.getItem('refresh_token')
-            if (refreshToken) {
-              const response = await axios.post(`${API_BASE_URL}/auth/refresh`, {
-                refreshToken,
-              })
-
-              const { accessToken, refreshToken: newRefreshToken } = response.data
-              localStorage.setItem('access_token', accessToken)
-              localStorage.setItem('refresh_token', newRefreshToken)
-
-              if (originalRequest.headers) {
-                originalRequest.headers.Authorization = `Bearer ${accessToken}`
-              }
-              return this.client(originalRequest)
-            }
-          } catch {
-            localStorage.removeItem('access_token')
-            localStorage.removeItem('refresh_token')
-            window.location.href = '/login'
-          }
-        }
-
-        return Promise.reject(error)
-      }
-    )
+client.interceptors.response.use(undefined, (error) => {
+  // The backend has no refresh endpoint, so an expired session means signing in again.
+  if (axios.isAxiosError(error) && error.response?.status === 401 && useAuthStore.getState().isAuthenticated) {
+    useAuthStore.getState().logout()
+    window.location.replace('/login')
   }
+  return Promise.reject(error)
+})
 
-  get<T>(url: string, params?: object) {
-    return this.client.get<T>(url, { params })
-  }
-
-  post<T>(url: string, data?: object) {
-    return this.client.post<T>(url, data)
-  }
-
-  put<T>(url: string, data?: object) {
-    return this.client.put<T>(url, data)
-  }
-
-  patch<T>(url: string, data?: object) {
-    return this.client.patch<T>(url, data)
-  }
-
-  delete<T>(url: string) {
-    return this.client.delete<T>(url)
-  }
+export const api = {
+  get: <T>(url: string, params?: object) => client.get<T>(url, { params }).then((response) => response.data),
+  /** Imports and mass sending take longer than the usual limit. */
+  post: <T>(url: string, data?: object, timeout?: number) =>
+    client.post<T>(url, data, { timeout }).then((response) => response.data),
+  patch: <T>(url: string, data?: object, params?: object) =>
+    client.patch<T>(url, data, { params }).then((response) => response.data),
+  delete: <T>(url: string) => client.delete<T>(url).then((response) => response.data),
 }
 
-export const api = new ApiService()
+/** The API stores either a full URL or just the file name of a document or recording. */
+export function getFileUrl(file: string): string {
+  if (/^https?:\/\//i.test(file)) return file
+  const path = file.replace(/^\/+/, '').replace(/^api\/v1\/docs\//, '')
+  return `${API_BASE_URL}/docs/${path}`
+}
+
+/** Pictures are stored as a bare file name, with or without the folder. */
+export function getImageUrl(file: string): string {
+  if (/^https?:\/\//i.test(file)) return file
+  const path = file.replace(/^\/+/, '').replace(/^api\/v1\//, '')
+  return `${API_BASE_URL}/${path.startsWith('image/') ? path : `image/${path}`}`
+}
+
+export function getErrorMessage(error: unknown, fallback: string = t.errors.generic) {
+  if (!axios.isAxiosError(error)) return fallback
+  if (!error.response) return t.errors.network
+  const message: unknown = error.response.data?.message
+  if (Array.isArray(message)) return message.join(', ')
+  return typeof message === 'string' ? message : fallback
+}
