@@ -1,0 +1,74 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Lint and build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+
+  deploy:
+    name: Deploy to server
+    needs: check
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    # One deploy at a time; a running one is never interrupted halfway.
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
+    steps:
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1.2.0
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+          REPO: ${{ github.repository }}
+          COMMIT: ${{ github.sha }}
+        with:
+          host: ${{ secrets.SH_HOST }}
+          username: ${{ secrets.SH_USER }}
+          key: ${{ secrets.SH_PRIVATE_KEY }}
+          # The ProHome server listens on 2299; add an SH_PORT secret if yours differs.
+          port: ${{ secrets.SH_PORT || 2299 }}
+          timeout: 60s
+          command_timeout: 20m
+          envs: GH_TOKEN,REPO,COMMIT
+          script: |
+            set -e
+            APP_DIR=/var/www/prohome/frontend/crm
+            mkdir -p "$APP_DIR"
+            cd "$APP_DIR"
+
+            echo "==> Getting the code"
+            [ -d .git ] || git init -q
+            # The token is used for this one fetch and is not saved on the server.
+            git fetch -q --depth 1 "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" "$COMMIT"
+            git reset -q --hard FETCH_HEAD
+
+            echo "==> Building (the running site stays up)"
+            docker compose build
+
+            echo "==> Starting and waiting until it answers"
+            docker compose up -d --remove-orphans --wait --wait-timeout 60 || {
+              docker compose logs --tail=50
+              exit 1
+            }
+
+            docker image prune -f
+            echo "==> Done: $COMMIT"
